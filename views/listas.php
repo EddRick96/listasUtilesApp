@@ -26,7 +26,7 @@ $utiles = $utilesStmt->fetchAll();
 
     <div class="card p-4 shadow-sm mb-4">
         <h5 class="fw-bold mb-3">Actualizar Listas mediante Excel (.xlsm / .xlsx)</h5>
-        <form action="config/crud.php" method="POST" enctype="multipart/form-data" class="row g-3 align-items-center">
+        <form id="formExcelUpload" action="config/crud.php" method="POST" enctype="multipart/form-data" class="row g-3 align-items-center">
             <input type="hidden" name="action" value="import_excel_utiles">
             <div class="col-md-8">
                 <input type="file" name="file_excel" class="form-control" accept=".xlsm, .xlsx, .xls" required>
@@ -37,6 +37,48 @@ $utiles = $utilesStmt->fetchAll();
             </div>
         </form>
     </div>
+
+    <script>
+        document.getElementById('formExcelUpload').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const submitBtn = this.querySelector('button[type="submit"]');
+        
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = 'Procesando archivo...';
+
+        fetch('config/crud.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(async response => {
+            const text = await response.text();
+            try {
+                return JSON.parse(text);
+            } catch (err) {
+                console.error("Respuesta cruda del servidor:", text);
+                // Corregido: Se utiliza 'Error' en lugar de 'Exception'
+                throw new Error("Respuesta del servidor no válida: " + text.substring(0, 150));
+            }
+        })
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert("Error del servidor: " + data.message);
+            }
+        })
+        .catch(error => {
+            alert(error.message);
+        })
+        .finally(() => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Cargar Excel';
+        });
+    });
+    </script>
 
     <div class="card p-4 shadow-sm">
         <div class="d-flex justify-content-between align-items-center mb-3">
