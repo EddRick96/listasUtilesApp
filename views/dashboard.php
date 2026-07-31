@@ -9,11 +9,14 @@ $query = "SELECT e.*,
             GROUP_CONCAT(CASE WHEN d.estado = 'Faltante' THEN d.articulo ELSE NULL END SEPARATOR ', ') as lista_faltantes
           FROM entregas e 
           LEFT JOIN detalle_entregas d ON e.id = d.entrega_id 
-          WHERE e.padre_nombre LIKE :s OR e.estudiante_nombre LIKE :s
+          WHERE e.padre_nombre LIKE :s1 OR e.estudiante_nombre LIKE :s2
           GROUP BY e.id ORDER BY e.fecha_registro DESC";
 
 $stmt = $pdo->prepare($query);
-$stmt->execute(['s' => "%$search%"]);
+$stmt->execute([
+    's1' => "%$search%",
+    's2' => "%$search%"
+]);
 $entregas = $stmt->fetchAll();
 ?>
 
@@ -52,7 +55,7 @@ $entregas = $stmt->fetchAll();
                 <tr>
                     <td><strong><?= htmlspecialchars($row['estudiante_nombre']) ?></strong></td>
                     <td><?= htmlspecialchars($row['curso']) ?></td>
-                    <td><?= htmlspecialchars($row['padre_nombre']) ?><br><small class="text-muted"><?= $row['padre_email'] ?></small></td>
+                    <td><?= htmlspecialchars($row['padre_nombre']) ?><br><small class="text-muted"><?= htmlspecialchars($row['padre_email']) ?></small></td>
                     <td>
                         <?php if($row['items_faltantes'] == 0): ?>
                             <span class="badge bg-success">Completo</span>
@@ -64,7 +67,7 @@ $entregas = $stmt->fetchAll();
                     <td class="text-end">
                         <button onclick="window.print()" class="btn btn-sm btn-outline-dark me-1">🖨️ Imprimir</button>
                         <?php if($row['items_faltantes'] > 0): ?>
-                            <button onclick="enviarRecordatorio('<?= $row['padre_email'] ?>', '<?= addslashes($row['estudiante_nombre']) ?>', '<?= addslashes($row['lista_faltantes']) ?>')" class="btn btn-sm btn-outline-primary">✉️ Email Recordatorio</button>
+                            <button onclick="enviarRecordatorio('<?= htmlspecialchars($row['padre_email'], ENT_QUOTES) ?>', '<?= addslashes($row['estudiante_nombre']) ?>', '<?= addslashes($row['lista_faltantes'] ?? '') ?>')" class="btn btn-sm btn-outline-primary">✉️ Email Recordatorio</button>
                         <?php endif; ?>
                     </td>
                 </tr>

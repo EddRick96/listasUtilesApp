@@ -1,16 +1,30 @@
 <?php
+// Incluir conexión a base de datos de forma segura
+require_once __DIR__ . '/database.php';
+
 if (session_status() === PHP_SESSION_NONE) {
-    // Configuración de cookies seguras
-    ini_set('session.cookie_httponly', 1);
-    ini_set('session.use_only_cookies', 1);
-    ini_set('session.cookie_secure', 0); // Cambiar a 1 si usas HTTPS
     session_start();
 }
 
-require_once __DIR__ . '/database.php';
+// Función de control de acceso
+function checkAuth() {
+    $currentPage = $_GET['page'] ?? 'dashboard';
+    
+    // Si no está logueado y la página no es login, redirige a login
+    if (!isset($_SESSION['user_id']) && $currentPage !== 'login') {
+        header("Location: index.php?page=login");
+        exit;
+    }
+    
+    // Si ya está logueado e intenta ir a login, redirige al dashboard
+    if (isset($_SESSION['user_id']) && $currentPage === 'login') {
+        header("Location: index.php?page=dashboard");
+        exit;
+    }
+}
 
-// Login
-if (isset($_POST['action']) && $_POST['action'] === 'login') {
+// Procesar Login mediante POST
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'login') {
     $username = trim($_POST['username'] ?? '');
     $password = trim($_POST['password'] ?? '');
 
@@ -20,28 +34,35 @@ if (isset($_POST['action']) && $_POST['action'] === 'login') {
     $user = $stmt->fetch();
 
     if ($user && password_verify($password, $user['password'])) {
-        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['user_id']  = $user['id'];
         $_SESSION['username'] = $user['username'];
-        $_SESSION['rol'] = $user['rol_nombre'];
-        $_SESSION['rol_id'] = $user['rol_id'];
-        header("Location: ../index.php?page=dashboard");
+        $_SESSION['rol']      = $user['rol_nombre'];
+        $_SESSION['rol_id']   = $user['rol_id'];
+        header("Location: index.php?page=dashboard");
         exit;
     } else {
-        $_SESSION['error'] = "Credenciales incorrectas.";
-        header("Location: ../index.php?page=login");
+        $_SESSION['error'] = "Usuario o contraseña incorrectos.";
+        header("Location: index.php?page=login");
         exit;
     }
 }
 
-// Logout
+// Procesar Logout
 if (isset($_GET['action']) && $_GET['action'] === 'logout') {
-    session_unset();
+    $_SESSION = array();
+    if (ini_get("session.use_cookies")) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000,
+            $params["path"], $params["domain"],
+            $params["secure"], $params["httponly"]
+        );
+    }
     session_destroy();
-    header("Location: ../index.php?page=login");
+    header("Location: index.php?page=login");
     exit;
 }
 
-// Cambio de Contraseña propia
+// Cambiar contraseña
 if (isset($_POST['action']) && $_POST['action'] === 'change_password') {
     $current_pass = $_POST['current_password'];
     $new_pass = $_POST['new_password'];
@@ -62,13 +83,6 @@ if (isset($_POST['action']) && $_POST['action'] === 'change_password') {
     }
     header("Location: ../index.php?page=dashboard");
     exit;
-}
-
-function checkAuth() {
-    if (!isset($_SESSION['user_id'])) {
-        header("Location: index.php?page=login");
-        exit;
-    }
 }
 
 function checkAdmin() {

@@ -2,6 +2,7 @@ CREATE DATABASE IF NOT EXISTS saint_patrick_school CHARACTER SET utf8mb4 COLLATE
 USE saint_patrick_school;
 
 -- Tabla de Roles [cite: 1]
+DROP TABLE IF EXISTS roles;
 CREATE TABLE IF NOT EXISTS roles (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL UNIQUE
