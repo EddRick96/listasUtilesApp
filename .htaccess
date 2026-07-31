@@ -1,0 +1,38 @@
+# ----------------------------------------------------------------------
+# 1. Redirección de Errores Personalizados
+# ----------------------------------------------------------------------
+ErrorDocument 404 /views/404.php
+
+# ----------------------------------------------------------------------
+# 2. Desactivar Exploración de Directorios
+# ----------------------------------------------------------------------
+Options -Indexes
+
+# ----------------------------------------------------------------------
+# 3. Headers de Seguridad y Cookies
+# ----------------------------------------------------------------------
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Set-Cookie "^(.*)$ ";$1; HttpOnly; Secure; SameSite=Strict"
+</IfModule>
+
+# ----------------------------------------------------------------------
+# 4. Control de Acceso a Tipos de Archivos Multimedia (assets/img)
+# ----------------------------------------------------------------------
+<FilesMatch "\.(ico|jpg|jpeg|png|svg)$">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "max-age=2592000, public"
+    </IfModule>
+</FilesMatch>
+
+# ----------------------------------------------------------------------
+# 5. Reescritura de URLs (Opcional)
+# ----------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>

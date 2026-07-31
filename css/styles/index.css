@@ -1,0 +1,53 @@
+:root {
+  --primary-color: #0c2340; /* Azul Institucional */
+  --accent-color: #1d70b8;
+  --bg-light: #f4f6f9;
+  --sp-green: #0d5c3a;
+  --sp-gold: #d4af37;
+  --sp-dark: #1e293b;
+  --sp-light: #f8fafc;
+}
+
+body {
+    background-color: var(--sp-light);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.bg-saint-patrick {
+    background-color: var(--sp-green) !important;
+}
+
+.text-saint-patrick {
+    color: var(--sp-green) !important;
+}
+
+.btn-saint-patrick {
+    background-color: var(--sp-green);
+    color: #fff;
+}
+.btn-saint-patrick:hover {
+    background-color: #083d26;
+    color: #fff;
+}
+
+/* Estilo Login Minimalista */
+.login-card {
+    max-width: 400px;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+.brand-logo {
+    max-height: 80px;
+    object-fit: contain;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    .print-only {
+        display: block !important;
+    }
+}
