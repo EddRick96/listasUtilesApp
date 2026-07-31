@@ -1,89 +1,58 @@
-CREATE DATABASE IF NOT EXISTS saint_patrick_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE saint_patrick_db;
+CREATE DATABASE IF NOT EXISTS saint_patrick_school CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE saint_patrick_school;
 
--- Tabla de Usuarios
-CREATE TABLE IF NOT EXISTS users (
+-- Tabla de Roles [cite: 1]
+CREATE TABLE IF NOT EXISTS roles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE
+);
+
+INSERT IGNORE INTO roles (id, nombre) VALUES (1, 'Admin'), (2, 'Teacher');
+
+-- Tabla de Usuarios [cite: 1]
+CREATE TABLE IF NOT EXISTS usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    role ENUM('admin', 'teacher') NOT NULL DEFAULT 'teacher',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    rol_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (rol_id) REFERENCES roles(id) ON DELETE CASCADE
 );
 
--- Insertar Usuarios Base (Contraseña por defecto para ambos: 'admin' y 'teacher' respectivamente)
--- Las contraseñas abajo corresponden al hash bcrypt de "admin" y "teacher"
-INSERT INTO users (username, password, role) VALUES 
-('admin', '$2y$10$w3vX6p.v9/E3/gU/q4eEEOH5P5rZ8Qv10oT/GgV1zI7pA1U818eWS', 'admin'),
-('teacher', '$2y$10$qV9.pG/rN1r7yL3oU4eEEOH5P5rZ8Qv10oT/GgV1zI7pA1U818eWS', 'teacher');
-
--- Tabla de Estudiantes/Padres
-CREATE TABLE IF NOT EXISTS parent_students (
+-- Tabla de Listas de Útiles por Curso (Estructura adaptada al archivo Excel BD_listas_26-27.xlsm)
+CREATE TABLE IF NOT EXISTS listas_utiles (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    parent_name VARCHAR(100) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
-    email VARCHAR(100) NOT NULL,
-    relationship VARCHAR(50) NOT NULL,
-    student_name VARCHAR(100) NOT NULL,
-    course VARCHAR(50) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id_item VARCHAR(50) NOT NULL,
+    curso VARCHAR(50) NOT NULL,
+    articulo VARCHAR(255) NOT NULL,
+    cantidad_requerida INT NOT NULL,
+    UNIQUE KEY item_curso_unique (id_item, curso)
 );
 
--- 1. Tabla de Registro del Estudiante y Padre de Familia
-CREATE TABLE IF NOT EXISTS student_deliveries (
+-- Tabla de Entregas (Padres y Estudiantes) [cite: 4]
+CREATE TABLE IF NOT EXISTS entregas (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    parent_name VARCHAR(150) NOT NULL,
-    parent_phone VARCHAR(50) NOT NULL,
-    parent_email VARCHAR(100) NOT NULL,
-    parent_relationship VARCHAR(50) NOT NULL,
-    student_name VARCHAR(150) NOT NULL,
-    course_name VARCHAR(50) NOT NULL,
-    registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 2. Tabla de Detalle de Entrega de Útiles por Estudiante
-CREATE TABLE IF NOT EXISTS delivery_details (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    delivery_id INT NOT NULL,
-    item_id VARCHAR(50) NOT NULL,
-    item_name TEXT NOT NULL,
-    expected_qty INT NOT NULL DEFAULT 1,
-    delivered_qty INT NOT NULL DEFAULT 0,
-    status ENUM('Completo', 'Faltante') NOT NULL DEFAULT 'Faltante',
-    delivery_date DATE NULL,
-    replacement_date DATE NULL,
-    observations TEXT NULL,
-    FOREIGN KEY (delivery_id) REFERENCES student_deliveries(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Tabla de Listas de Útiles (Importadas)
-CREATE TABLE IF NOT EXISTS school_supplies (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    course VARCHAR(50) NOT NULL,
-    item_name VARCHAR(150) NOT NULL,
-    expected_qty INT NOT NULL
+    padre_nombre VARCHAR(150) NOT NULL,
+    padre_telefono VARCHAR(20) NOT NULL,
+    padre_email VARCHAR(100) NOT NULL,
+    padre_parentesco VARCHAR(50) NOT NULL,
+    estudiante_nombre VARCHAR(150) NOT NULL,
+    curso VARCHAR(50) NOT NULL,
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Tabla de Entregas de Útiles
-CREATE TABLE IF NOT EXISTS supply_deliveries (
+-- Tabla Detalle de Entrega de Ítems [cite: 4, 5]
+CREATE TABLE IF NOT EXISTS detalle_entregas (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    parent_student_id INT NOT NULL,
-    supply_id INT NOT NULL,
-    delivered_qty INT DEFAULT 0,
-    status ENUM('Completo', 'Faltante') DEFAULT 'Faltante',
-    delivery_date DATE NULL,
-    replacement_date DATE NULL,
-    observations TEXT,
-    FOREIGN KEY (parent_student_id) REFERENCES parent_students(id) ON DELETE CASCADE,
-    FOREIGN KEY (supply_id) REFERENCES school_supplies(id) ON DELETE CASCADE
+    entrega_id INT NOT NULL,
+    id_item VARCHAR(50) NULL,
+    articulo VARCHAR(255) NOT NULL,
+    cantidad_esperada INT NOT NULL,
+    cantidad_entregada INT DEFAULT 0,
+    estado ENUM('Completo', 'Faltante') DEFAULT 'Faltante',
+    fecha_entregada DATE NULL,
+    fecha_reposicion DATE NULL,
+    observaciones TEXT,
+    FOREIGN KEY (entrega_id) REFERENCES entregas(id) ON DELETE CASCADE
 );
-
--- Tabla para almacenar las listas de útiles por curso
-CREATE TABLE IF NOT EXISTS supplies (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    course_name VARCHAR(50) NOT NULL,
-    item_id VARCHAR(50) NOT NULL,
-    item_name TEXT NOT NULL,
-    required_quantity INT NOT NULL DEFAULT 1,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX (course_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

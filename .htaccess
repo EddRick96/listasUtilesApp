@@ -6,7 +6,7 @@ ErrorDocument 404 /views/404.php
 # ----------------------------------------------------------------------
 # 2. Desactivar Exploración de Directorios
 # ----------------------------------------------------------------------
-Options -Indexes
+#Options -Indexes
 
 # ----------------------------------------------------------------------
 # 3. Headers de Seguridad y Cookies
