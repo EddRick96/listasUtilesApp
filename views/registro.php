@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
         // D) Insertar Cabecera de Recepción (`recepcion_listas`)
         $stmtRecepcion = $pdo->prepare("
-            INSERT INTO recepcion_listas (estudiante_id, usuario_recepiona_id, fecha_recepcion, estado_general) 
+            INSERT INTO recepcion_listas (estudiante_id, usuario_recepciona_id, fecha_recepcion, estado_general) 
             VALUES (:estudiante_id, :usuario_id, NOW(), :estado_general)
         ");
         $stmtRecepcion->execute([

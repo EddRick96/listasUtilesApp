@@ -17,12 +17,12 @@ $stmtHeader = $pdo->prepare("
         p.parentesco AS padre_parentesco,
         p.telefono AS padre_telefono,
         p.email AS padre_email,
-        u.username AS usuario_receptor
+        u.nombre_completo AS usuario_receptor
     FROM recepcion_listas r
     INNER JOIN estudiantes e ON r.estudiante_id = e.id
     INNER JOIN padres p ON e.padre_id = p.id
     INNER JOIN cursos c ON e.curso_id = c.id
-    LEFT JOIN usuarios u ON r.usuario_recepiona_id = u.id
+    LEFT JOIN usuarios u ON r.usuario_recepciona_id = u.id
     WHERE r.id = :id
     LIMIT 1
 ");
