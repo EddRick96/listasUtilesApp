@@ -2,7 +2,7 @@
   --primary-color: #0c2340; /* Azul Institucional */
   --accent-color: #1d70b8;
   --bg-light: #f4f6f9;
-  --sp-green: #0d5c3a;
+  --sp-green: #1b4332;
   --sp-gold: #d4af37;
   --sp-dark: #1e293b;
   --sp-light: #f8fafc;
@@ -26,7 +26,7 @@ body {
     color: #fff;
 }
 .btn-saint-patrick:hover {
-    background-color: #083d26;
+    background-color: #081c15;
     color: #fff;
 }
 

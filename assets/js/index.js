@@ -1,4 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const formData = new FormData();
+    formData.append('archivo', inputArchivo.files[0]);
+    formData.append('action', 'upload_excel');
+
+    fetch('config/upload.php', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin' // 👈 OBLIGATORIO para enviar la cookie de sesión
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Archivo cargado con éxito');
+        } else {
+            console.error(data.message);
+        }
+    });
     // Cálculo en tiempo real en la tabla de registro de útiles
     const inputsCantidad = document.querySelectorAll('.input-cant-entregada');
     

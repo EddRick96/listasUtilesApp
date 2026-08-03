@@ -1,24 +1,26 @@
 <?php
 ob_start(); // Retiene la salida para evitar el error 'headers already sent'
 require_once __DIR__ . '/config/session.php';
+require_once __DIR__ . '/config/database.php';
 
-// Verificar autenticación
-checkAuth();
-
+// 1. Obtener la página solicitada (por defecto 'dashboard')
 $page = $_GET['page'] ?? 'dashboard';
-$userRole = $_SESSION['rol'] ?? 'Teacher';
 
-// Restricción de páginas por rol
-$allowed_pages_teacher = ['dashboard', 'registro', 'detalle', 'perfil'];
-$allowed_pages_admin   = ['dashboard', 'registro', 'detalle', 'usuarios', 'listas', 'perfil'];
-
+// 2. Control de flujo y autenticación centralizada
 if ($page !== 'login') {
-    if ($userRole === 'Admin' && !in_array($page, $allowed_pages_admin)) {
-        $page = 'dashboard';
-    } elseif ($userRole !== 'Admin' && !in_array($page, $allowed_pages_teacher)) {
-        $page = 'dashboard';
+    checkAuth(); // Verifica si existe sesión activa; si no, redirige a login
+    [$page, $userRole] = checkRestrictedRol(); // Valida permisos por rol
+} else {
+    // Si ya tiene sesión e intenta entrar a login, lo enviamos al dashboard
+    if (isset($_SESSION['user_id'])) {
+        header('Location: ' . BASE_URL . 'index.php?page=dashboard');
+        exit();
     }
+    $userRole = null;
 }
+
+// Obtener el nombre descriptivo del rol para la UI
+$userRoleDisplay = $_SESSION['rol_name'] ?? ucfirst($userRole ?? 'Usuario');
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -28,23 +30,14 @@ if ($page !== 'login') {
     <title>Saint Patrick School - Control de Útiles</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        :root {
-            --saint-patrick-green: #1b4332;
-            --saint-patrick-gold: #d4af37;
-        }
-        .bg-saint-patrick { background-color: var(--saint-patrick-green) !important; }
-        .text-saint-patrick { color: var(--saint-patrick-green) !important; }
-        .btn-saint-patrick { background-color: var(--saint-patrick-green); color: white; }
-        .btn-saint-patrick:hover { background-color: #081c15; color: white; }
-    </style>
+    <link rel="stylesheet" href="assets/css/index.css">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
     <?php if (isset($_SESSION['user_id']) && $page !== 'login'): ?>
     <nav class="navbar navbar-expand-lg navbar-dark bg-saint-patrick shadow-sm">
         <div class="container-fluid px-4">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.php?page=dashboard">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="<?= BASE_URL ?>index.php?page=dashboard">
                 <i class="bi bi-journal-check fs-3 text-warning"></i>
                 <span>Saint Patrick School</span>
             </a>
@@ -54,28 +47,33 @@ if ($page !== 'login') {
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link <?= $page==='dashboard'?'active fw-bold':'' ?>" href="index.php?page=dashboard">
+                        <a class="nav-link <?= $page==='dashboard'?'active fw-bold':'' ?>" href="<?= BASE_URL ?>index.php?page=dashboard">
                             <i class="bi bi-speedometer2"></i> Dashboard
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?= $page==='registro'?'active fw-bold':'' ?>" href="index.php?page=registro">
+                        <a class="nav-link <?= $page==='registro'?'active fw-bold':'' ?>" href="<?= BASE_URL ?>index.php?page=registro">
                             <i class="bi bi-plus-circle"></i> Nueva Entrega
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?= $page==='perfil'?'active fw-bold':'' ?>" href="index.php?page=perfil">
+                        <a class="nav-link <?= $page==='detalle'?'active fw-bold':'' ?>" href="<?= BASE_URL ?>index.php?page=detalle">
+                            <i class="bi bi-card-checklist"></i> Detalle Entrega
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= $page==='perfil'?'active fw-bold':'' ?>" href="<?= BASE_URL ?>index.php?page=perfil">
                             <i class="bi bi-key-fill"></i> Cambiar Clave
                         </a>
                     </li>
-                    <?php if ($userRole === 'Admin'): ?>
+                    <?php if ($userRole === 'admin'): ?>
                         <li class="nav-item">
-                            <a class="nav-link <?= $page==='listas'?'active fw-bold':'' ?>" href="index.php?page=listas">
+                            <a class="nav-link <?= $page==='listas'?'active fw-bold':'' ?>" href="<?= BASE_URL ?>index.php?page=listas">
                                 <i class="bi bi-list-task"></i> Administrar Listas
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link <?= $page==='usuarios'?'active fw-bold':'' ?>" href="index.php?page=usuarios">
+                            <a class="nav-link <?= $page==='usuarios'?'active fw-bold':'' ?>" href="<?= BASE_URL ?>index.php?page=usuarios">
                                 <i class="bi bi-people-fill"></i> Usuarios y Roles
                             </a>
                         </li>
@@ -83,11 +81,12 @@ if ($page !== 'login') {
                 </ul>
 
                 <div class="d-flex align-items-center gap-3">
-                    <span class="badge bg-light text-dark px-3 py-2 border">
-                        <i class="bi bi-person-circle text-saint-patrick"></i> 
-                        <?= htmlspecialchars($_SESSION['username'] ?? 'Usuario') ?> (<strong><?= htmlspecialchars($userRole) ?></strong>)
+                    <span class="badge bg-light text-dark px-3 py-2 border shadow-sm">
+                        <i class="bi bi-person-circle text-saint-patrick"></i>
+                        <?= htmlspecialchars($_SESSION['nombre_completo'] ?? $_SESSION['username'] ?? 'Usuario') ?>
+                        (<strong><?= htmlspecialchars($userRoleDisplay) ?></strong>)
                     </span>
-                    <a href="index.php?action=logout" class="btn btn-outline-light btn-sm fw-semibold">
+                    <a href="<?= BASE_URL ?>index.php?action=logout" class="btn btn-outline-light btn-sm fw-semibold">
                         <i class="bi bi-box-arrow-right"></i> Salir
                     </a>
                 </div>
@@ -96,17 +95,30 @@ if ($page !== 'login') {
     </nav>
     <?php endif; ?>
 
-    <main class="py-4">
-        <?php
-        $view_path = __DIR__ . "/views/{$page}.php";
-        if (file_exists($view_path)) {
-            include $view_path;
-        } else {
-            include __DIR__ . "/views/404.php";
-        }
-        ?>
+    <main class="py-4 flex-grow-1">
+        <div class="container">
+            <?php
+            // Sanitizar el nombre del archivo para prevenir Path Traversal
+            $page_clean = preg_replace('/[^a-zA-Z0-9_-]/', '', $page);
+            $view_path = __DIR__ . "/views/{$page_clean}.php";
+
+            if (file_exists($view_path)) {
+                include $view_path;
+            } else {
+                include __DIR__ . "/views/404.php";
+            }
+            ?>
+        </div>
     </main>
 
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-3 mt-auto">
+        <div class="container">
+            <small>&copy; <?= date('Y') ?> Saint Patrick School - Sistema de Gestión de Útiles Escolares</small>
+        </div>
+    </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/index.js"></script>
 </body>
 </html>

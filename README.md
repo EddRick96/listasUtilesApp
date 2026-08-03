@@ -13,7 +13,7 @@ saint-patrick-utiles/
 ├── config/
 │   ├── database.php
 │   ├── session.php
-│   └── crud.php
+│   └── upload.php
 ├── css/
 │   └── styles/
 │       └── index.css

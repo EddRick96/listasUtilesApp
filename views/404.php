@@ -11,7 +11,7 @@
         <h1 class="display-1 fw-bold text-saint-patrick">404</h1>
         <h2 class="mb-3">¡Página No Encontrada!</h2>
         <p class="lead text-muted">La ruta a la que intentas acceder no existe o fue movida.</p>
-        <a href="/" class="btn btn-saint-patrick mt-3">Volver al Inicio</a>
+        <a href="<?= BASE_URL ?>index.php" class="btn btn-saint-patrick mt-3">Volver al Inicio</a>
     </div>
 </body>
 </html>
