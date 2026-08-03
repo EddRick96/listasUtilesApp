@@ -1,11 +1,10 @@
 <?php
-// 1. Desactivar la impresión de errores HTML directos para no romper el JSON
+// 1. Desactivar impresión de errores HTML para garantizar una respuesta JSON limpia
 ini_set('display_errors', 0);
 error_reporting(E_ALL);
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
-// Limpiar cualquier búfer de salida activo
 while (ob_get_level()) {
     ob_end_clean();
 }
@@ -14,132 +13,138 @@ ob_start();
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/database.php';
 
-// Intentar cargar la librería Composer si existe
+$pdo = getDBConnection();
+
 if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
     require_once __DIR__ . '/../vendor/autoload.php';
 }
 
-// Validar que la respuesta sea JSON si es una petición AJAX
-header('Content-Type: application/json');
-$userRole = $_SESSION['role'] ?? $_SESSION['rol'] ?? 'teacher';
-// 1. Verificar si hay sesión activa
-if (!isset($_SESSION['user_id'])) {
-    echo json_encode([
-        'rol' => $userRole.' '.$_SESSION['role'].' '.$_SESSION['rol'],
-        'user_id' => $_SESSION['user_id'] ?? null,
-        'success' => false,
-        'message' => 'Sesión expirada o permisos insuficientes. Por favor vuelve a iniciar sesión.'
-    ]);
+header('Content-Type: application/json; charset=utf-8');
+
+$rawRole = $_SESSION['role'] ?? $_SESSION['rol'] ?? $_SESSION['user']['role'] ?? 'teacher';
+$userRole = strtolower(trim($rawRole));
+
+if (!isset($_SESSION['user_id']) && !isset($_SESSION['user'])) {
+    echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Sesión expirada. Por favor, vuelve a iniciar sesión.']);
     exit();
 }
-
-// 2. Verificar rol (si solo el admin puede cargar el Excel)
 
 if ($userRole !== 'admin') {
-    echo json_encode([
-        'rol' => $userRole.' '.$_SESSION['role'].' '.$_SESSION['rol'],
-        'success' => false,
-        'message' => 'No tienes permisos de administrador para realizar esta acción.'
-    ]);
+    echo json_encode(['status' => 'error', 'success' => false, 'message' => 'No tienes permisos de administrador para realizar esta acción.']);
     exit();
 }
 
-/**
-     * Función auxiliar para leer celdas sin romper la ejecución si hay fórmulas complejas o referencias estructuradas.
-     * Declarada al inicio para evitar errores de función no definida (Call to undefined function).
-     */
-    function getSafeCellValue($cell) {
-        if ($cell === null) {
-            return '';
-        }
+function normalizeString($text) {
+    $text = trim((string)$text);
+    $text = mb_strtolower($text, 'UTF-8');
+    $unwantedArray = [
+        'á'=>'a', 'é'=>'e', 'í'=>'i', 'ó'=>'o', 'ú'=>'u', 'ü'=>'u', 'ñ'=>'n',
+        'Á'=>'a', 'É'=>'e', 'Í'=>'i', 'Ó'=>'o', 'Ú'=>'u', 'Ü'=>'u', 'Ñ'=>'n'
+    ];
+    $text = strtr($text, $unwantedArray);
+    return preg_replace('/\s+/', ' ', $text);
+}
 
-        try {
-            // Intenta evaluar la fórmula de la celda
-            $value = $cell->getCalculatedValue();
-        } catch (\Throwable $th) {
-            // Si la fórmula falla por referencias estructuradas (ej: Items_Unicos), obtiene el valor de texto precalculado
-            $value = $cell->getFormattedValue();
-            if (empty($value)) {
-                $value = $cell->getValue();
-            }
-        }
-
-        return $value;
+function getSafeCellValue($cell) {
+    if ($cell === null) {
+        return '';
     }
+    try {
+        $value = $cell->getCalculatedValue();
+    } catch (\Throwable $th) {
+        $value = $cell->getFormattedValue();
+        if (empty($value)) {
+            $value = $cell->getValue();
+        }
+    }
+    return $value;
+}
 
-// --- FUNCIONALIDAD DE CARGA / ACTUALIZACIÓN DESDE EXCEL ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'import_excel_utiles') {
-    header('Content-Type: application/json; charset=utf-8');
-    $response = ['success' => false, 'message' => ''];
-
-    $filePath = $_FILES['file_excel']['tmp_name'];
+    $response = ['status' => 'error', 'success' => false, 'message' => ''];
 
     try {
-        // Verificar permisos de Administrador sin redirigir en HTML
-        if (!isset($_SESSION['user']) || $_SESSION['user']['role'] !== 'Admin') {
-            throw new Exception("Sesión expirada o permisos insuficientes. Por favor vuelve a inicar sesión.");
-        }
-
-        // Verificar que la librería de Excel esté instalada
         if (!class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) {
-            throw new Exception("Falta la librería PhpSpreadsheet. Ejecuta 'composer require phpoffice/phpspreadsheet' en la terminal dentro de tu proyecto.");
+            throw new Exception("Falta la librería PhpSpreadsheet en el servidor.");
         }
 
         if (!isset($_FILES['file_excel']) || $_FILES['file_excel']['error'] !== UPLOAD_ERR_OK) {
             $errCode = $_FILES['file_excel']['error'] ?? 'Desconocido';
-            throw new Exception("Error al subir el archivo (Código de error PHP: {$errCode}).");
+            throw new Exception("Error al subir el archivo al servidor (Código: {$errCode}).");
         }
-        // Cargar el archivo Excel
+
+        $filePath = $_FILES['file_excel']['tmp_name'];
         $spreadsheet = IOFactory::load($filePath);
         $sheetNames = $spreadsheet->getAllSheets();
 
+        // Cargar mapa de cursos registrados
+        $stmtCursos = $pdo->query("SELECT id, nombre FROM cursos");
+        $mapaCursos = [];
+        while ($c = $stmtCursos->fetch(PDO::FETCH_ASSOC)) {
+            $keyNormalizada = normalizeString($c['nombre']);
+            $mapaCursos[$keyNormalizada] = $c['id'];
+        }
+
         $pdo->beginTransaction();
 
-        // Vaciar la tabla antes de insertar los nuevos ítems
-        $pdo->exec("TRUNCATE TABLE listas_utiles");
-       
-        $stmt = $pdo->prepare("
-            INSERT INTO listas_utiles (id_item, curso, articulo, cantidad_requerida) 
-            VALUES (?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE articulo = VALUES(articulo), cantidad_requerida = VALUES(cantidad_requerida)
+        $pdo->exec("SET FOREIGN_KEY_CHECKS = 0;");
+        $pdo->exec("TRUNCATE TABLE listas_curso;");
+        $pdo->exec("SET FOREIGN_KEY_CHECKS = 1;");
+
+        // Búsquedas comparando hash md5 o TEXT exacto
+        $stmtFindItem        = $pdo->prepare("SELECT id FROM items_catalogo WHERE LOWER(nombre_item) = LOWER(:nombre) LIMIT 1");
+        $stmtInsertItem      = $pdo->prepare("INSERT INTO items_catalogo (nombre_item) VALUES (:nombre)");
+        $stmtInsertListaCurso = $pdo->prepare("
+            INSERT INTO listas_curso (curso_id, item_id, cantidad_esperada)
+            VALUES (:curso_id, :item_id, :cantidad_esperada)
+            ON DUPLICATE KEY UPDATE cantidad_esperada = VALUES(cantidad_esperada)
         ");
 
         $totalProcesados = 0;
+        $hojasProcesadas = 0;
 
         foreach ($sheetNames as $sheet) {
-            $courseName = trim($sheet->getTitle());
+            $sheetTitle = trim($sheet->getTitle());
+            $normalizedSheetTitle = normalizeString($sheetTitle);
+
+            if (!isset($mapaCursos[$normalizedSheetTitle])) {
+                continue;
+            }
+
+            $courseId = $mapaCursos[$normalizedSheetTitle];
             $highestRow = $sheet->getHighestRow();
-            $itemCounter = 1;
+            $hojasProcesadas++;
 
-            $rows = $sheet->toArray();
-
-            // Saltear la cabecera (Fila 0)
             for ($row = 2; $row <= $highestRow; $row++) {
 
-                // Obtener referencias de celdas
-                $cellA = $sheet->getCell("A{$row}");
                 $cellB = $sheet->getCell("B{$row}");
                 $cellC = $sheet->getCell("C{$row}");
 
-                // Leer valores de forma segura mediante la función declarada arriba
-                $rawId    = getSafeCellValue($cellA);
                 $itemName = getSafeCellValue($cellB);
                 $quantity = getSafeCellValue($cellC);
 
-                // Validar y formatear IdItem (ej: LU001)
-                if (!empty($rawId) && !str_contains($rawId, '#') && !str_starts_with($rawId, '=')) {
-                    $itemId = trim((string)$rawId);
-                } else {
-                    $itemId = sprintf("LU%03d", $itemCounter);
-                }
-
-                $itemNameFormatted = trim((string)$itemName);
+                // Sanitizar texto extenso (limpiar saltos de línea y múltiples espacios)
+                $itemNameFormatted = trim(preg_replace('/\s+/', ' ', (string)$itemName));
                 $qtyFormatted      = (int)$quantity;
 
-                // Insertar únicamente si el nombre del ítem es válido
-                if (!empty($itemNameFormatted) && $itemNameFormatted !== '#VALUE!') {
-                    $stmt->execute([$courseName, $itemId, $itemNameFormatted, $qtyFormatted]);
-                    $itemCounter++;
+                if (!empty($itemNameFormatted) && $itemNameFormatted !== '#VALUE!' && $qtyFormatted > 0) {
+                    
+                    // 1. Buscar o registrar ítem en catálogo (soporta descripciones largas)
+                    $stmtFindItem->execute(['nombre' => $itemNameFormatted]);
+                    $itemId = $stmtFindItem->fetchColumn();
+
+                    if (!$itemId) {
+                        $stmtInsertItem->execute(['nombre' => $itemNameFormatted]);
+                        $itemId = $pdo->lastInsertId();
+                    }
+
+                    // 2. Vincular ítem extenso al curso correspondiente
+                    $stmtInsertListaCurso->execute([
+                        'curso_id'          => $courseId,
+                        'item_id'           => $itemId,
+                        'cantidad_esperada' => $qtyFormatted
+                    ]);
+
                     $totalProcesados++;
                 }
             }
@@ -148,26 +153,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $pdo->commit();
 
         if ($totalProcesados > 0) {
+            $response['status'] = 'success';
             $response['success'] = true;
-            $response['message'] = "¡Éxito! Se guardaron y actualizaron {$totalProcesados} útiles correctamente.";
-            $_SESSION['success_message'] = "¡Éxito! Se han importado $totalProcesados ítems en la base de datos correctamente.";
+            $response['message'] = "¡Éxito! Se cargaron {$hojasProcesadas} listas por curso con un total de {$totalProcesados} artículos.";
+            $_SESSION['success_message'] = $response['message'];
         } else {
-            throw new Exception("El archivo fue leído pero no se encontraron filas válidas con datos.");
+            throw new Exception("No se encontraron elementos válidos en las listas enviadas.");
         }
 
     } catch (Throwable $e) {
         if (isset($pdo) && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        $response['status'] = 'error';
         $response['success'] = false;
         $response['message'] = $e->getMessage();
-        $_SESSION['error_message'] = "Error procesando el Excel: " . $e->getMessage();
-        
+        $_SESSION['error_message'] = "Error al procesar el Excel: " . $e->getMessage();
     }
 
-    // Limpiar cualquier salida extra y enviar JSON
     ob_end_clean();
-    //echo json_encode($response);
-    header("Location: " . BASE_URL . "index.php?page=listas");
-    exit;
+    echo json_encode($response);
+    exit();
 }

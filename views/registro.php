@@ -276,7 +276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <?php if (!empty($utilesCurso)): ?>
                         <div class="d-flex justify-content-end gap-2">
                             <a href="<?= BASE_URL ?>index.php?page=dashboard" class="btn btn-secondary">Cancelar</a>
-                            <button type="submit" class="btn btn-saint-patrick btn-lg fw-bold shadow-sm">
+                            <button type="submit" form="formRegistroEntrega" class="btn btn-saint-patrick btn-lg fw-bold shadow-sm">
                                 <i class="bi bi-save-fill me-1"></i> Registrar y Guardar Entrega
                             </button>
                         </div>

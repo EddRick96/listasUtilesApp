@@ -4,7 +4,7 @@ require_once __DIR__ . '/database.php';
 
 // Definición segura de BASE_URL
 if (!defined('BASE_URL')) {
-    define('BASE_URL', 'http://localhost/ejercicios/AppUtil/');
+    define('BASE_URL', 'https://utiles.saintpatrick.edu.ec/');
 }
 
 // Asegurar inicio de sesión

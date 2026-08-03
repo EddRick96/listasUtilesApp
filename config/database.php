@@ -1,8 +1,8 @@
 <?php
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'saint_patrick_school');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_NAME', 'saintpat1_utiles');
+define('DB_USER', 'saintpat1_user_utiles');
+define('DB_PASS', 'iwPtx9&!WAB4');
 
 function getDBConnection() {
     static $pdo = null;

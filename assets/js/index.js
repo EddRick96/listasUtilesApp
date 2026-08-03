@@ -1,40 +1,87 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const formData = new FormData();
-    formData.append('archivo', inputArchivo.files[0]);
-    formData.append('action', 'upload_excel');
 
-    fetch('config/upload.php', {
-        method: 'POST',
-        body: formData,
-        credentials: 'same-origin' // 👈 OBLIGATORIO para enviar la cookie de sesión
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert('Archivo cargado con éxito');
-        } else {
-            console.error(data.message);
-        }
-    });
-    // Cálculo en tiempo real en la tabla de registro de útiles
+    // =======================================================
+    // 1. PROCESAMIENTO Y SUBIDA DEL ARCHIVO EXCEL (AJAX)
+    // =======================================================
+    const formExcel = document.getElementById('formExcelUpload');
+
+    if (formExcel) {
+        formExcel.addEventListener('submit', (e) => {
+            e.preventDefault(); // Evitamos que la página se recargue tradicionalmente
+
+            // Capturamos el input file con el ID de tu HTML ('file_excel')
+            const inputExcel = document.getElementById('file_excel');
+
+            // Validamos que se haya seleccionado un archivo
+            if (!inputExcel || !inputExcel.files || inputExcel.files.length === 0) {
+                alert('Por favor, selecciona un archivo Excel (.xlsx o .xlsm) antes de continuar.');
+                return;
+            }
+
+            // Preparamos los datos FormData
+            const formData = new FormData();
+            formData.append('file_excel', inputExcel.files[0]);
+            formData.append('action', 'import_excel_utiles');
+
+            // Tomamos la URL del action del formulario (<?= BASE_URL ?>config/upload.php)
+            const urlTarget = formExcel.getAttribute('action');
+
+            // Realizamos la petición Fetch
+            fetch(urlTarget, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin' // Mantiene la cookie de sesión de cPanel
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Error en el servidor o ruta no encontrada.');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success' || data.success) {
+                    alert('¡Éxito! Las listas se actualizaron correctamente.');
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.message || 'No se pudo procesar el archivo.'));
+                }
+            })
+            .catch(error => {
+                console.error('Error durante la subida:', error);
+                alert('Ocurrió un error al procesar la solicitud. Revisa la consola para más detalles.');
+            });
+        });
+    }
+
+    // =======================================================
+    // 2. CÁLCULO EN TIEMPO REAL (TABLA DE REGISTRO DE ÚTILES)
+    // =======================================================
     const inputsCantidad = document.querySelectorAll('.input-cant-entregada');
-    
+
     inputsCantidad.forEach(input => {
         input.addEventListener('input', (e) => {
             const row = e.target.closest('tr');
-            const esperada = parseInt(row.querySelector('.cant-esperada').textContent);
-            const entregada = parseInt(e.target.value) || 0;
+            
+            if (!row) return;
+
+            const elemEsperada = row.querySelector('.cant-esperada');
             const statusBadge = row.querySelector('.badge-status');
 
-            if (entregada >= esperada) {
-                statusBadge.className = 'badge bg-success badge-status';
-                statusBadge.textContent = 'Completo';
-            } else {
-                statusBadge.className = 'badge bg-warning text-dark badge-status';
-                statusBadge.textContent = 'Faltante';
+            if (elemEsperada && statusBadge) {
+                const esperada = parseInt(elemEsperada.textContent) || 0;
+                const entregada = parseInt(e.target.value) || 0;
+
+                if (entregada >= esperada) {
+                    statusBadge.className = 'badge bg-success badge-status';
+                    statusBadge.textContent = 'Completo';
+                } else {
+                    statusBadge.className = 'badge bg-warning text-dark badge-status';
+                    statusBadge.textContent = 'Faltante';
+                }
             }
         });
     });
+
 });
 
 // Cargar Vista Previa Modal

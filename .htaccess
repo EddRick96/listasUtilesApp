@@ -1,45 +1,28 @@
-# ----------------------------------------------------------------------
-# 1. Redirección de Errores Personalizados
-# ----------------------------------------------------------------------
 
-ErrorDocument 404 /views/404.php
 
-# ----------------------------------------------------------------------
-# 2. Desactivar Exploración de Directorios
-# ----------------------------------------------------------------------
-Options -Indexes
-
-# ----------------------------------------------------------------------
-# 3. Headers de Seguridad y Cookies
-# ----------------------------------------------------------------------
-
-<IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
-    # Header set X-XSS-Protection "1; mode=block"
-    # Header set Set-Cookie "PHPSESSID=^; path=/; HttpOnly; SameSite=Strict"
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php81” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php81 .php .php8 .phtml
 </IfModule>
-
-# ----------------------------------------------------------------------
-# 4. Control de Acceso a Tipos de Archivos Multimedia (assets/img)
-# ----------------------------------------------------------------------
-<FilesMatch "\.(ico|jpg|jpeg|png|svg)$">
-    <IfModule mod_headers.c>
-        Header set Cache-Control "max-age=2592000, public"
-    </IfModule>
-</FilesMatch>
-
-# ----------------------------------------------------------------------
-# 5. Reescritura de URLs (Opcional)
-# ----------------------------------------------------------------------
-
+# php -- END cPanel-generated handler, do not edit
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    
+    # IMPORTANTE: Al estar en la raíz de un subdominio, la base debe ser "/"
+    RewriteBase /
+
+    # Forzar HTTPS (seguridad SSL)
+    RewriteCond %{HTTPS} off
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Reglas para no reescribir si el archivo o carpeta existe físicamente
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^ index.php [L]
+
+    # Redirigir el tráfico a index.php (si usas rutas amigables)
+    RewriteRule ^(.*)$ index.php [QSA,L]
 </IfModule>
 
-php_value upload_max_filesize 20M
-php_value post_max_size 20M
-php_value max_execution_time 300
+# Prevenir el listado de directorios
+Options -Indexes
