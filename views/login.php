@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="assets/css/login.css">
 
 <div class="min-vh-100 d-flex align-items-center justify-content-center p-3">
-    <div class="card border-0 shadow-sm bg-white rounded-4 login-card p-3 p-sm-4">
+    <div class="card border-0 shadow-sm rounded-4 login-card p-3 p-sm-4">
         
         <div class="text-center mt-3 mb-4">
             <div class="d-inline-flex align-items-center justify-content-center mb-3 brand-logo-container">
