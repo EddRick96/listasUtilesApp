@@ -128,5 +128,5 @@ INSERT INTO `cursos` (`nombre`, `orden`) VALUES
 -- Usuarios de Prueba Predeterminados (Password por defecto: admin123 / teacher123)
 -- NOTA: Los hashes corresponden al algoritmo BCRYPT seguro de PHP.
 INSERT INTO `usuarios` (`rol_id`, `nombre_completo`, `email`, `password_hash`) VALUES
-(1, 'Administrador General', 'admin@saintpatrick.edu.ec', '$2y$10$w8.3f6XGf6kF.xT/vJ803.U6V/1O/hH231Hh9L/e7a8gA1S2d3F4e'),
-(2, 'Profesor Guía', 'teacher@saintpatrick.edu.ec', '$2y$10$w8.3f6XGf6kF.xT/vJ803.U6V/1O/hH231Hh9L/e7a8gA1S2d3F4e');
+(1, 'Administrador General', 'admin@saintpatrick.edu.ec', '$2y$10$DMwPQ.hpfrU4IHMjS1PUie0DKSdZnvav70BrqVijY4vndcXeMachC'),
+(2, 'Profesor Guía', 'teacher@saintpatrick.edu.ec', '$2y$10$/9DjUE.MetaBtpQdPxzSuuunKzPjqGDfljajQ8aGyxE7HGraSCo.u');
