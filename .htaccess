@@ -10,19 +10,28 @@
     RewriteEngine On
     
     # IMPORTANTE: Al estar en la raíz de un subdominio, la base debe ser "/"
-    RewriteBase /
+    # RewriteBase /
+    RewriteBase /listaUtilesApp/public/
 
+    # Solo comentar HTTPS al usar en entorno de pruebas
     # Forzar HTTPS (seguridad SSL)
-    RewriteCond %{HTTPS} off
-    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
     # Reglas para no reescribir si el archivo o carpeta existe físicamente
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
 
     # Redirigir el tráfico a index.php (si usas rutas amigables)
-    RewriteRule ^(.*)$ index.php [QSA,L]
+    RewriteRule ^(.*)$ index.php?page=$1 [QSA,L]
+
+    # Bloquear acceso a carpetas sensibles externas
+    RewriteRule ^\.(.*)$ - [F,L]
 </IfModule>
 
 # Prevenir el listado de directorios
 Options -Indexes
+
+#Pagina 404
+#ErrorDocument 404 /views/404.php
+ErrorDocument 404 /listaUtilesApp/views/404.php

@@ -1,0 +1,17 @@
+.chart-container {
+    width: 100%;
+    min-height: 300px;
+}
+
+.card {
+    transition: box-shadow 0.2s ease-in-out;
+}
+
+.badge {
+    font-weight: 500;
+    padding: 0.5em 0.75em;
+}
+
+.form-select-sm {
+    min-width: 180px;
+}
